@@ -1053,7 +1053,17 @@
       let gunlukState = JSON.parse(JSON.stringify(liveState));
       archiveRef.child(archiveKey).set(gunlukState);
 
-      const yeniRisale = liveState.risaleSayfalari.map(item => ({ ...item, basla: item.basla + 3, bitir: item.bitir + 3 }));
+      const yeniRisale = liveState.risaleSayfalari.map(item => {
+  const sinir = item.max || 498;
+  if (item.bitir >= sinir) {
+    const sabitBasla = Math.max(sinir - 2, item.basla);
+    return { ...item, basla: sabitBasla, bitir: sinir, max: sinir };
+  }
+  const yeniBasla = Math.min(item.basla + 3, sinir);
+  const yeniBitir = Math.min(item.bitir + 3, sinir);
+  const duzeltilmisBasla = yeniBitir === sinir ? Math.max(sinir - 2, yeniBasla) : yeniBasla;
+  return { ...item, basla: duzeltilmisBasla, bitir: yeniBitir, max: sinir };
+});
       const yeniTahmidiye = [...liveState.tahmidiyeBloklar]; yeniTahmidiye.push(yeniTahmidiye.shift());
       const yeniDelail = [...liveState.delailBloklar]; yeniDelail.push(yeniDelail.shift());
       const yeniVefa = (liveState.vefaSirasi + 1) % vefaListesi.length; const yeniGun = (liveState.gunSayaci || 1) + 1;
@@ -1271,6 +1281,23 @@
       { ad: "Emirdağ Lahikası-1", sayfa: 302 }, { ad: "Emirdağ Lahikası-2", sayfa: 257 }, { ad: "İman ve Küfür Muvazeneleri", sayfa: 208 }
     ];
 
+    function risaleBloklariniHesapla(isimler, toplamSayfa) {
+  const kisiSayisi = isimler.length;
+  const tabanSayfa = Math.floor(toplamSayfa / kisiSayisi);
+  const kalanSayfa = toplamSayfa % kisiSayisi;
+
+  let siradakiBaslangic = 1;
+  return isimler.map((kisi, index) => {
+    const isSonKisi = index === kisiSayisi - 1;
+    const blokUzunlugu = tabanSayfa + (isSonKisi ? kalanSayfa : 0);
+    const basla = siradakiBaslangic;
+    const max = Math.min(basla + blokUzunlugu - 1, toplamSayfa);
+    const bitir = Math.min(basla + 2, max);
+    siradakiBaslangic = max + 1;
+
+    return { isim: kisi, basla: basla, bitir: bitir, max: max };
+  });
+}
     function advanceToNextBook() {
       if (!confirm("Sıradaki kitaba geçmek istiyor musunuz? İsimlerin ve sayfaların dağılımı otomatik yapılacaktır.")) return;
       let currentKitapAdi = liveState.kitapAdi.split(" (")[0]; let currentIndex = kitapListesi.findIndex(k => k.ad === currentKitapAdi);
@@ -1282,11 +1309,7 @@
       
       if (isNewTur) { let sonKisi = isimler.pop(); isimler.unshift(sonKisi); alert(`Tebrikler! ${currentDevir}. Devir'e geçildi! İsimler bir sıra kaydırıldı. İlk sıraya ${sonKisi} geldi.`); }
       
-      let kisiSayisi = isimler.length; let blokSayfa = Math.ceil(nextKitap.sayfa / kisiSayisi);
-      let yeniRisale = isimler.map((kisi, index) => {
-        let baslangic = (index * blokSayfa) + 1; let max = Math.min((index + 1) * blokSayfa, nextKitap.sayfa);
-        return { isim: kisi, basla: baslangic, bitir: baslangic + 2, max: max };
-      });
+const yeniRisale = risaleBloklariniHesapla(isimler, nextKitap.sayfa);
       
       const yeniTikler = { ...(liveState.canliTikler || {}) };
       Object.keys(yeniTikler).forEach(k => { if (k.startsWith('r_')) delete yeniTikler[k]; });
