@@ -1281,15 +1281,14 @@
       { ad: "Emirdağ Lahikası-1", sayfa: 302 }, { ad: "Emirdağ Lahikası-2", sayfa: 257 }, { ad: "İman ve Küfür Muvazeneleri", sayfa: 208 }
     ];
 
-    function risaleBloklariniHesapla(isimler, toplamSayfa) {
+function risaleBloklariniHesapla(isimler, toplamSayfa) {
   const kisiSayisi = isimler.length;
   const tabanSayfa = Math.floor(toplamSayfa / kisiSayisi);
   const kalanSayfa = toplamSayfa % kisiSayisi;
 
   let siradakiBaslangic = 1;
   return isimler.map((kisi, index) => {
-    const isSonKisi = index === kisiSayisi - 1;
-    const blokUzunlugu = tabanSayfa + (isSonKisi ? kalanSayfa : 0);
+    const blokUzunlugu = tabanSayfa + (index < kalanSayfa ? 1 : 0);
     const basla = siradakiBaslangic;
     const max = Math.min(basla + blokUzunlugu - 1, toplamSayfa);
     const bitir = Math.min(basla + 2, max);
